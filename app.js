@@ -22,6 +22,7 @@ const modelBadgeText = document.querySelector("#modelBadgeText");
 const recognizerStatus = document.querySelector("#recognizerStatus");
 const aiConsent = document.querySelector("#aiConsent");
 const signManualDialog = document.querySelector("#manualDialog");
+const modeButtons = document.querySelectorAll(".mode-pill");
 
 let cameraStream;
 let speechRecognition;
@@ -32,10 +33,12 @@ let scanAbortController;
 let recognitionInFlight = false;
 let lastScanAt = 0;
 let lastDetectTimestamp = 0;
-let lastAcceptedLetter = "";
+let lastAcceptedSign = "";
 let noneStreak = 0;
 let hadHandsInFrame = false;
+let activeMode = "all";
 const scanIntervalMs = 2500;
+const gestureFrameDelayMs = 350;
 
 const handModelVersion = "0.10.14";
 const handLandmarksUrl = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${handModelVersion}`;
@@ -79,7 +82,7 @@ function stopCamera() {
   scanAbortController = undefined;
   recognitionInFlight = false;
   lastScanAt = 0;
-  lastAcceptedLetter = "";
+  lastAcceptedSign = "";
   noneStreak = 0;
   hadHandsInFrame = false;
   if (cameraStream) {
@@ -168,11 +171,18 @@ function drawLandmarks(hands) {
   }
 }
 
-function appendRecognizedLetter(letter, reason) {
-  translationText.value += letter;
+function appendRecognizedSign(kind, text, reason) {
+  const current = translationText.value;
+  if (kind === "WORD") {
+    const prefix = current.length > 0 && !/\s$/.test(current) ? " " : "";
+    translationText.value = `${current}${prefix}${text} `;
+  } else {
+    translationText.value = `${current}${text}`;
+  }
   translationText.dispatchEvent(new Event("input", { bubbles: true }));
+  const label = kind === "WORD" ? "word" : kind === "NUMBER" ? "number" : "letter";
   const detail = reason ? ` (${reason})` : "";
-  setRecognizerStatus(`Recognized "${letter}"${detail}. Sign the next letter, or lower your hands to repeat.`);
+  setRecognizerStatus(`Recognized ${label} "${text}"${detail}. Show the next sign, or lower your hands to repeat.`);
 }
 
 function createHandSnapshot(hands) {
@@ -209,45 +219,90 @@ function createHandSnapshot(hands) {
   return canvas.toDataURL("image/jpeg", 0.78);
 }
 
-async function recognizeHandSnapshot(image) {
+function captureWideSnapshot() {
+  const sourceWidth = cameraVideo.videoWidth;
+  const sourceHeight = cameraVideo.videoHeight;
+  if (!sourceWidth || !sourceHeight) return undefined;
+
+  const targetWidth = 480;
+  const targetHeight = Math.max(240, Math.round((sourceHeight / sourceWidth) * targetWidth));
+  const canvas = document.createElement("canvas");
+  canvas.width = targetWidth;
+  canvas.height = targetHeight;
+  const context = canvas.getContext("2d");
+  context.drawImage(cameraVideo, 0, 0, sourceWidth, sourceHeight, 0, 0, targetWidth, targetHeight);
+  return canvas.toDataURL("image/jpeg", 0.72);
+}
+
+function waitAbortable(ms, signal) {
+  return new Promise((resolve) => {
+    if (signal.aborted) {
+      resolve(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve(true);
+    }, ms);
+    const onAbort = () => {
+      window.clearTimeout(timer);
+      resolve(false);
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+async function recognizeHandSnapshot(initialHandCrop, initialWideFrame) {
   if (recognitionInFlight || !cameraStream) return;
   recognitionInFlight = true;
   const controller = new AbortController();
   scanAbortController = controller;
   const timeout = window.setTimeout(() => controller.abort(), 30000);
-  setRecognizerStatus("Reading hand sign with Gemini…");
+  setRecognizerStatus("Capturing sign gesture and reading with Gemini…");
 
   try {
+    const images = [initialHandCrop];
+    if (initialWideFrame) images.push(initialWideFrame);
+
+    const continued = await waitAbortable(gestureFrameDelayMs, controller.signal);
+    if (!continued || !cameraStream) return;
+
+    const followUpWideFrame = captureWideSnapshot();
+    if (followUpWideFrame) images.push(followUpWideFrame);
+
     const response = await fetch("./api/recognize", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ image }),
+      body: JSON.stringify({ images, mode: activeMode }),
       signal: controller.signal,
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || `Recognition failed (HTTP ${response.status}).`);
     if (!cameraStream) return;
 
-    if (result.letter === "NONE") {
+    const kind = result.kind;
+    const text = result.text;
+    if (kind === "NONE" || !text || text === "NONE") {
       noneStreak += 1;
       if (noneStreak >= 2) {
-        lastAcceptedLetter = "";
+        lastAcceptedSign = "";
       }
       const hint = result.reason ? ` (${result.reason})` : "";
-      setRecognizerStatus(`No clear letter detected${hint}. Hold your hand steady in good lighting.`);
+      setRecognizerStatus(`No clear sign detected${hint}. Hold steady or sign clearly in good lighting.`);
       return;
     }
 
-    if (typeof result.letter !== "string" || !/^[A-Z]$/.test(result.letter)) {
-      throw new Error("The backend returned an invalid letter prediction.");
+    if (!["WORD", "NUMBER", "LETTER"].includes(kind) || typeof text !== "string") {
+      throw new Error("The backend returned an invalid sign prediction.");
     }
 
     noneStreak = 0;
-    if (result.letter !== lastAcceptedLetter) {
-      lastAcceptedLetter = result.letter;
-      appendRecognizedLetter(result.letter, result.reason);
+    const signKey = `${kind}:${text}`;
+    if (signKey !== lastAcceptedSign) {
+      lastAcceptedSign = signKey;
+      appendRecognizedSign(kind, text, result.reason);
     } else {
-      setRecognizerStatus(`Holding "${result.letter}". Change handshape or lower your hands to repeat it.`);
+      setRecognizerStatus(`Holding "${text}". Sign something new or lower your hands to repeat it.`);
     }
   } catch (error) {
     if (error.name === "AbortError" && scanAbortController !== controller) return;
@@ -280,10 +335,10 @@ function recognizeFrame() {
 
     if (!hands.length) {
       hadHandsInFrame = false;
-      lastAcceptedLetter = "";
+      lastAcceptedSign = "";
       noneStreak = 0;
       if (!recognitionInFlight) {
-        setRecognizerStatus("Show a clear ISL alphabet handshape to scan.");
+        setRecognizerStatus("Show a hand sign (word, number, or letter) to scan.");
       }
     } else {
       const now = Date.now();
@@ -292,10 +347,11 @@ function recognizeFrame() {
         lastScanAt = Math.max(lastScanAt, now - scanIntervalMs + 600);
       }
       if (!recognitionInFlight && now - lastScanAt >= scanIntervalMs) {
-        const image = createHandSnapshot(hands);
-        if (image) {
+        const handCrop = createHandSnapshot(hands);
+        const wideFrame = captureWideSnapshot();
+        if (handCrop) {
           lastScanAt = now;
-          void recognizeHandSnapshot(image);
+          void recognizeHandSnapshot(handCrop, wideFrame);
         } else {
           setRecognizerStatus("Could not crop the hand. Move it fully into the camera frame.", true);
         }
@@ -311,6 +367,22 @@ function recognizeFrame() {
 
   recognitionTimer = window.setTimeout(recognizeFrame, 120);
 }
+
+modeButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    activeMode = button.dataset.mode || "all";
+    modeButtons.forEach((item) => {
+      const isActive = item === button;
+      item.classList.toggle("is-active", isActive);
+      item.setAttribute("aria-pressed", String(isActive));
+    });
+    lastAcceptedSign = "";
+    noneStreak = 0;
+    if (cameraStream) {
+      setRecognizerStatus(`Switched mode to "${button.textContent.trim()}". Show a sign to scan.`);
+    }
+  });
+});
 
 cameraButton.addEventListener("click", async () => {
   if (cameraStream) {
@@ -364,7 +436,7 @@ cameraButton.addEventListener("click", async () => {
       if (!cameraStream) return;
       handLandmarker = loadedHandLandmarker;
       setModelState("Gemini API ready", true);
-      setRecognizerStatus("Ready. Show an ISL alphabet handshape to scan.");
+      setRecognizerStatus("Ready. Show a word, number, or alphabet hand sign to scan.");
       cameraButtonText.textContent = "Stop camera";
       recognizeFrame();
     } catch (error) {
@@ -464,7 +536,7 @@ spaceButton.addEventListener("click", () => {
 backspaceButton.addEventListener("click", () => {
   if (!translationText.value.length) return;
   translationText.value = translationText.value.slice(0, -1);
-  lastAcceptedLetter = "";
+  lastAcceptedSign = "";
   translationText.dispatchEvent(new Event("input", { bubbles: true }));
 });
 
@@ -488,7 +560,7 @@ speakButton.addEventListener("click", () => {
 document.querySelector("#clearButton").addEventListener("click", () => {
   translationText.value = "";
   replyText.value = "";
-  lastAcceptedLetter = "";
+  lastAcceptedSign = "";
   noneStreak = 0;
   updateTranslationActions();
   showToast("Conversation cleared.");

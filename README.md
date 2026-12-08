@@ -1,6 +1,6 @@
 # SignSync
 
-SignSync is a browser-based communication pilot with a Gemini-assisted ISL alphabet reader, a sign manual, browser speech features, Supabase authentication, reviews, and a support contact form.
+SignSync is a browser-based communication pilot with a Gemini-assisted sign reader (words, numbers, and fingerspelled letters), a sign manual, browser speech features, Supabase authentication, reviews, and a support contact form.
 
 ## Deploy on Vercel
 

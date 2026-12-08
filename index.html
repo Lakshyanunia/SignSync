@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f5f4ef" />
     <meta
       name="description"
-      content="SignSync is an experimental Gemini-assisted ISL alphabet reader with speech transcription and text-to-speech."
+      content="SignSync is an experimental Gemini-assisted sign language reader for words, numbers, and fingerspelling with speech transcription and text-to-speech."
     />
     <title>SignSync — conversation without barriers</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -55,7 +55,7 @@
             <span class="language-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M4 5h10M9 3v2m4 0c-.5 4-3 7-7 9m1-6c1 2 3 4 5 5m1 8 4.5-11L22 21m-7-3h6"/></svg>
             </span>
-            <div class="language-label"><span>ISL ALPHABET</span><strong>Fingerspelling <i>→</i> English letters</strong></div>
+            <div class="language-label"><span>ISL &amp; HAND SIGNS</span><strong>Words, numbers <i>&amp;</i> letters</strong></div>
             <span class="proposed-label">PILOT</span>
           </div>
         </section>
@@ -68,7 +68,7 @@
                   <span class="step-number">01</span>
                   <h2>Your camera</h2>
                 </div>
-                <p class="panel-subtitle">Cropped hand images are sent to Gemini while scanning.</p>
+                <p class="panel-subtitle">Hand and gesture snapshots are sent to Gemini while scanning.</p>
               </div>
               <span class="status-pill" id="cameraStatus"><span class="status-dot"></span><span id="cameraStatusText">Camera off</span></span>
             </div>
@@ -129,13 +129,13 @@
                 <span class="direction-icon sign-direction" aria-hidden="true">
                   <svg viewBox="0 0 24 24"><path d="M7 12V6.5a1.5 1.5 0 0 1 3 0v4-6a1.5 1.5 0 0 1 3 0v6-4a1.5 1.5 0 0 1 3 0v4-2a1.5 1.5 0 0 1 3 0v6c0 4-2.2 6.5-6 6.5h-.5c-2.8 0-4.4-1.4-5.8-3.6L4.5 14a1.6 1.6 0 0 1 2.6-1.8L9 14"/></svg>
                 </span>
-                <span><strong>Sign to text</strong><small>ISL fingerspelling <span>→</span> letters</small></span>
+                <span><strong>Sign to text</strong><small>Words, numbers &amp; spelling <span>→</span> text</small></span>
                 <span class="model-badge" id="modelBadge"><span></span><span id="modelBadgeText">Gemini loads with camera</span></span>
               </div>
               <label class="sr-only" for="translationText">Sign-to-text translation</label>
-              <textarea id="translationText" class="message-input translation-input" placeholder="Fingerspelled letters will appear here…" spellcheck="false"></textarea>
+              <textarea id="translationText" class="message-input translation-input" placeholder="Recognized words, numbers, and letters will appear here…" spellcheck="false"></textarea>
               <div class="message-actions">
-                <span class="input-note"><span class="note-icon">✳</span> Detected letters appear here</span>
+                <span class="input-note"><span class="note-icon">✳</span> Detected words, numbers &amp; letters appear here</span>
                 <div class="action-buttons">
                   <button class="text-button" id="spaceButton" type="button" title="Insert space">Space</button>
                   <button class="text-button" id="backspaceButton" type="button" title="Delete last character" disabled>Backspace</button>
@@ -177,20 +177,26 @@
           <div class="recognizer-heading">
             <div>
               <p class="eyebrow">EXPERIMENTAL GEMINI READER</p>
-              <h2 id="recognizerTitle">Read fingerspelling</h2>
+              <h2 id="recognizerTitle">Read signs, numbers &amp; spelling</h2>
             </div>
             <button class="primary-button manual-open-button" id="manualButton" type="button">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16M8 7h8m-8 4h8"/></svg>
               Sign manual
             </button>
           </div>
-          <p class="recognizer-description">Gemini Vision is asked to identify one still ISL fingerspelling letter at a time. This is experimental and may misread signs; it is not a trained ISL interpreter.</p>
+          <p class="recognizer-description">Gemini Vision identifies common hand-sign words, numbers (0–10), and fingerspelling letters (A–Z) using short multi-frame gesture snapshots. Choose a specific mode below to avoid overlap between similar shapes (like V vs 2, or O vs 0).</p>
+          <div class="mode-pills" id="modePills" role="group" aria-label="Sign recognition mode">
+            <button class="mode-pill is-active" type="button" data-mode="all" aria-pressed="true">All (Words, numbers &amp; letters)</button>
+            <button class="mode-pill" type="button" data-mode="words" aria-pressed="false">Words</button>
+            <button class="mode-pill" type="button" data-mode="numbers" aria-pressed="false">Numbers</button>
+            <button class="mode-pill" type="button" data-mode="letters" aria-pressed="false">Letters (A–Z)</button>
+          </div>
           <label class="ai-consent" for="aiConsent">
             <input id="aiConsent" type="checkbox" />
-            <span>I agree to send cropped hand images to Google Gemini for analysis. SignSync does not save these images; Google API terms, limits, and possible charges apply.</span>
+            <span>I agree to send cropped hand and upper-body sign snapshots to Google Gemini for analysis. SignSync does not save these images; Google API terms, limits, and possible charges apply.</span>
           </label>
           <p class="recognizer-status" id="recognizerStatus" role="status" aria-live="polite">Agree to image processing, then start the camera to scan.</p>
-          <p class="recognizer-note">Only a cropped hand snapshot is sent about every 2.5 seconds while a hand is visible. This does not read moving signs, facial grammar, words, sentences, or continuous ISL conversation. Use the Sign Manual as a reference.</p>
+          <p class="recognizer-note">Sends short hand and gesture snapshots about every 2.5 seconds while a hand is visible. Use the Sign Manual as a reference; complex continuous sentences still require a trained ISL interpreter.</p>
         </section>
 
         <dialog class="manual-dialog" id="manualDialog" aria-labelledby="manualTitle">
@@ -269,14 +275,14 @@
             <span class="privacy-lock" aria-hidden="true">
               <svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>
             </span>
-            <span><strong>Your choice and privacy matter.</strong><small>Scanning sends cropped hand images to Gemini through the backend. Account, reviews and support messages use Supabase.</small></span>
+            <span><strong>Your choice and privacy matter.</strong><small>Scanning sends temporary sign snapshots to Gemini through the backend. Account, reviews and support messages use Supabase.</small></span>
           </div>
           <div class="footer-end">
             <a class="contact-link" href="contact.html">
               <span>Contact us</span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
             </a>
-            <span class="prototype-disclaimer">Experimental AI letter reader · not full ISL translation</span>
+            <span class="prototype-disclaimer">Experimental AI sign reader · not full ISL translation</span>
           </div>
         </footer>
       </main>
