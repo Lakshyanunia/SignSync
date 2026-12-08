@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f4ef" />
+    <meta name="description" content="Sign in or create a SignSync account." />
+    <title>Login — SignSync</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="login.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="index.html" aria-label="SignSync home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none"><path d="M12.5 22.8V11.4a2.1 2.1 0 0 1 4.2 0v8.2-11a2.1 2.1 0 0 1 4.2 0v10-8.1a2.1 2.1 0 0 1 4.2 0v9-5.8a2.1 2.1 0 0 1 4.2 0v10.1c0 6.2-3.6 10-9.4 10h-1c-4.2 0-6.7-2.1-8.8-5.5l-3.4-5.5a2.3 2.3 0 0 1 3.8-2.5l2 2.5Z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="brand-name">sign<span>sync</span></span>
+        </a>
+        <div class="topbar-right">
+          <nav class="topbar-nav" aria-label="Main navigation">
+            <a href="index.html">Home</a>
+            <a href="reviews.html">Reviews</a>
+            <a href="login.html" aria-current="page">Login</a>
+            <a href="contact.html">Contact</a>
+          </nav>
+          <span class="prototype-tag"><span></span> SignSync account</span>
+        </div>
+      </header>
+
+      <main class="subpage-main">
+        <section class="intro subpage-intro">
+          <div class="intro-copy">
+            <p class="eyebrow"><span class="eyebrow-line"></span> Your SignSync account</p>
+            <h1>Welcome <span>back.</span></h1>
+            <p class="intro-description">Sign in to share your experience and join the conversation.</p>
+          </div>
+        </section>
+
+        <section class="panel auth-panel" aria-labelledby="authTitle">
+          <div class="auth-heading">
+            <div>
+              <p class="eyebrow">ACCOUNT ACCESS</p>
+              <h2 id="authTitle">Sign in</h2>
+            </div>
+            <span class="auth-mark" aria-hidden="true">S</span>
+          </div>
+          <div id="signedInState" class="signed-in-state" hidden>
+            <p>You’re signed in as <strong id="signedInEmail"></strong>.</p>
+            <a class="primary-button auth-link-button" href="reviews.html">Continue to reviews</a>
+            <button class="text-button" id="signOutButton" type="button">Sign out</button>
+          </div>
+          <form id="authForm">
+            <label class="form-field" id="nameField" hidden>
+              <span>Name</span>
+              <input id="name" name="name" type="text" autocomplete="name" maxlength="80" />
+            </label>
+            <label class="form-field">
+              <span>Email address</span>
+              <input id="email" name="email" type="email" autocomplete="email" required />
+            </label>
+            <label class="form-field">
+              <span>Password</span>
+              <input id="password" name="password" type="password" autocomplete="current-password" minlength="6" required />
+            </label>
+            <button class="primary-button auth-submit" id="authSubmit" type="submit">Sign in</button>
+            <p id="authStatus" class="form-status" role="status" aria-live="polite"></p>
+          </form>
+          <div class="auth-options">
+            <button class="text-button" id="modeToggle" type="button">Create an account</button>
+            <button class="text-button" id="resetPassword" type="button">Forgot password?</button>
+          </div>
+          <p class="auth-footnote">Account access is handled securely by Supabase.</p>
+        </section>
+      </main>
+      <footer class="simple-footer">
+        <a class="contact-link" href="contact.html">Contact us</a>
+        <span class="prototype-disclaimer">Static custom signs only · full ISL translation needs a trained model</span>
+      </footer>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f4ef" />
+    <meta name="description" content="Contact the SignSync team with a question or feedback." />
+    <title>Contact — SignSync</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="contact.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="index.html" aria-label="SignSync home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none"><path d="M12.5 22.8V11.4a2.1 2.1 0 0 1 4.2 0v8.2-11a2.1 2.1 0 0 1 4.2 0v10-8.1a2.1 2.1 0 0 1 4.2 0v9-5.8a2.1 2.1 0 0 1 4.2 0v10.1c0 6.2-3.6 10-9.4 10h-1c-4.2 0-6.7-2.1-8.8-5.5l-3.4-5.5a2.3 2.3 0 0 1 3.8-2.5l2 2.5Z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="brand-name">sign<span>sync</span></span>
+        </a>
+        <div class="topbar-right">
+          <nav class="topbar-nav" aria-label="Main navigation">
+            <a href="index.html">Home</a>
+            <a href="reviews.html">Reviews</a>
+            <a href="login.html">Login</a>
+            <a href="contact.html" aria-current="page">Contact</a>
+          </nav>
+          <span class="prototype-tag"><span></span> SignSync support</span>
+        </div>
+      </header>
+
+      <main class="subpage-main">
+        <section class="intro subpage-intro">
+          <div class="intro-copy">
+            <p class="eyebrow"><span class="eyebrow-line"></span> We’d love to hear from you</p>
+            <h1>Let’s <span>talk.</span></h1>
+          </div>
+        </section>
+
+        <p class="contact-intro">Questions, accessibility feedback, or ideas for SignSync? Send us a message. You don’t need an account to get in touch.</p>
+
+        <section class="panel contact-panel" aria-labelledby="contactTitle">
+          <div class="auth-heading">
+            <div>
+              <p class="eyebrow">CONTACT THE TEAM</p>
+              <h2 id="contactTitle">Send a message</h2>
+            </div>
+            <span class="auth-mark" aria-hidden="true">✳</span>
+          </div>
+          <form id="contactForm">
+            <label class="form-field" for="contactName">
+              <span>Your name</span>
+              <input id="contactName" name="name" type="text" autocomplete="name" maxlength="80" required />
+            </label>
+            <label class="form-field" for="contactEmail">
+              <span>Email address</span>
+              <input id="contactEmail" name="email" type="email" autocomplete="email" maxlength="254" required />
+            </label>
+            <label class="form-field" for="contactSubject">
+              <span>Subject</span>
+              <input id="contactSubject" name="subject" type="text" maxlength="120" required />
+            </label>
+            <label class="form-field" for="contactMessage">
+              <span>Message</span>
+              <textarea id="contactMessage" name="message" minlength="10" maxlength="3000" required placeholder="How can we help?"></textarea>
+            </label>
+            <button class="primary-button auth-submit" id="contactSubmit" type="submit">Send message</button>
+            <p id="contactStatus" class="form-status" role="status" aria-live="polite"></p>
+          </form>
+          <p class="contact-footnote">Your message is stored securely in SignSync’s support database and is visible only to authorized project administrators.</p>
+        </section>
+      </main>
+
+      <footer class="simple-footer">
+        <a class="contact-link" href="index.html">Back to SignSync</a>
+        <span class="prototype-disclaimer">Your contact details are used only to respond to your message.</span>
+      </footer>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f4ef" />
+    <meta
+      name="description"
+      content="SignSync is an experimental Gemini-assisted ISL alphabet reader with speech transcription and text-to-speech."
+    />
+    <title>SignSync — conversation without barriers</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="index.html" aria-label="SignSync home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <path d="M12.5 22.8V11.4a2.1 2.1 0 0 1 4.2 0v8.2-11a2.1 2.1 0 0 1 4.2 0v10-8.1a2.1 2.1 0 0 1 4.2 0v9-5.8a2.1 2.1 0 0 1 4.2 0v10.1c0 6.2-3.6 10-9.4 10h-1c-4.2 0-6.7-2.1-8.8-5.5l-3.4-5.5a2.3 2.3 0 0 1 3.8-2.5l2 2.5Z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="m8 10-2-2m26 2 2-2M5 18H2m36 0h-3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="brand-name">sign<span>sync</span></span>
+        </a>
+        <div class="topbar-right">
+          <nav class="topbar-nav" aria-label="Main navigation">
+            <a href="index.html" aria-current="page">Home</a>
+            <a href="reviews.html">Reviews</a>
+            <a href="login.html">Login</a>
+            <a href="contact.html">Contact</a>
+          </nav>
+          <span class="prototype-tag"><span></span> AI-assisted pilot</span>
+          <button class="icon-button help-button" type="button" aria-label="Open sign manual" title="Open sign manual">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.7c-1.1 1.1-1.9 1.4-1.9 3M12 17.4h.01"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main>
+        <section class="intro">
+          <div class="intro-copy">
+            <p class="eyebrow"><span class="eyebrow-line"></span> A more human way to connect</p>
+            <h1>Let every conversation<br /><span>find its flow.</span></h1>
+            <p class="intro-description">SignSync brings signing and speech together, so you can focus on the person in front of you.</p>
+          </div>
+          <div class="language-switch" aria-label="Recognition and text direction">
+            <span class="language-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 5h10M9 3v2m4 0c-.5 4-3 7-7 9m1-6c1 2 3 4 5 5m1 8 4.5-11L22 21m-7-3h6"/></svg>
+            </span>
+            <div class="language-label"><span>ISL ALPHABET</span><strong>Fingerspelling <i>→</i> English letters</strong></div>
+            <span class="proposed-label">PILOT</span>
+          </div>
+        </section>
+
+        <section class="workspace" aria-label="Conversation workspace">
+          <article class="panel camera-panel">
+            <div class="panel-heading">
+              <div>
+                <div class="panel-title-row">
+                  <span class="step-number">01</span>
+                  <h2>Your camera</h2>
+                </div>
+                <p class="panel-subtitle">Cropped hand images are sent to Gemini while scanning.</p>
+              </div>
+              <span class="status-pill" id="cameraStatus"><span class="status-dot"></span><span id="cameraStatusText">Camera off</span></span>
+            </div>
+
+            <div class="camera-view" id="cameraView">
+              <video id="cameraVideo" autoplay muted playsinline aria-label="Live camera preview"></video>
+              <canvas class="landmark-overlay" id="landmarkCanvas" aria-hidden="true"></canvas>
+              <div class="camera-placeholder" id="cameraPlaceholder">
+                <div class="placeholder-orbit orbit-one"></div>
+                <div class="placeholder-orbit orbit-two"></div>
+                <div class="camera-illustration" aria-hidden="true">
+                  <svg viewBox="0 0 120 120" fill="none">
+                    <rect x="17" y="24" width="86" height="66" rx="18" stroke="currentColor" stroke-width="2"/>
+                    <circle cx="60" cy="51" r="14" stroke="currentColor" stroke-width="2"/>
+                    <path d="M35 83c3.5-12 12-18 25-18s21.5 6 25 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M49 103h22m-11-13v13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <path d="m95 33 12-7v30l-12-7" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+                <p class="placeholder-title">Your space to sign</p>
+                <p class="placeholder-copy">Start your camera to see the live preview</p>
+              </div>
+              <div class="camera-overlay">
+                <span class="camera-resolution"><span class="resolution-dot"></span><span id="previewLabel">CAMERA PREVIEW</span></span>
+                <span class="privacy-chip">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8" width="12" height="9" rx="2"/><path d="M7 8V5a3 3 0 0 1 6 0v3m-3 4v2"/></svg>
+                  Gemini API
+                </span>
+              </div>
+              <p class="camera-error" id="cameraError" role="status" hidden></p>
+            </div>
+
+            <div class="camera-controls">
+              <div class="camera-hint"><span class="hint-sparkle">✳</span> Keep your hands in frame for the clearest view.</div>
+              <button class="primary-button" id="cameraButton" type="button">
+                <svg class="button-camera-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3z"/></svg>
+                <span id="cameraButtonText">Start camera</span>
+              </button>
+            </div>
+          </article>
+
+          <article class="panel message-panel">
+            <div class="panel-heading">
+              <div>
+                <div class="panel-title-row">
+                  <span class="step-number">02</span>
+                  <h2>Conversation</h2>
+                </div>
+                <p class="panel-subtitle">Your words, in both directions.</p>
+              </div>
+              <button class="more-button" id="clearButton" type="button" title="Clear conversation" aria-label="Clear conversation">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+              </button>
+            </div>
+
+            <div class="translation-section">
+              <div class="message-label">
+                <span class="direction-icon sign-direction" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M7 12V6.5a1.5 1.5 0 0 1 3 0v4-6a1.5 1.5 0 0 1 3 0v6-4a1.5 1.5 0 0 1 3 0v4-2a1.5 1.5 0 0 1 3 0v6c0 4-2.2 6.5-6 6.5h-.5c-2.8 0-4.4-1.4-5.8-3.6L4.5 14a1.6 1.6 0 0 1 2.6-1.8L9 14"/></svg>
+                </span>
+                <span><strong>Sign to text</strong><small>ISL fingerspelling <span>→</span> letters</small></span>
+                <span class="model-badge" id="modelBadge"><span></span><span id="modelBadgeText">AI model loads with camera</span></span>
+              </div>
+              <label class="sr-only" for="translationText">Sign-to-text translation</label>
+              <textarea id="translationText" class="message-input translation-input" placeholder="Fingerspelled letters will appear here…" spellcheck="false"></textarea>
+              <div class="message-actions">
+                <span class="input-note"><span class="note-icon">✳</span> Detected letters appear here</span>
+                <div class="action-buttons">
+                  <button class="text-button" id="copyButton" type="button" disabled>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
+                    Copy
+                  </button>
+                  <button class="round-action" id="speakButton" type="button" aria-label="Speak translation" title="Speak translation" disabled>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="conversation-divider"><span>AND THE OTHER WAY</span></div>
+
+            <div class="reply-section">
+              <div class="message-label">
+                <span class="direction-icon speech-direction" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-4 0h8"/></svg>
+                </span>
+                <span><strong>Speech to text</strong><small>English <span>→</span> text</small></span>
+                <span class="listening-indicator" id="listeningIndicator" hidden><span></span> Listening</span>
+              </div>
+              <label class="sr-only" for="replyText">Speech-to-text response</label>
+              <textarea id="replyText" class="message-input reply-input" placeholder="Their spoken reply will appear here…" spellcheck="false"></textarea>
+              <div class="reply-controls">
+                <p id="micHint">Speech uses browser services; type replies anytime.</p>
+                <button class="mic-button" id="micButton" type="button" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-4 0h8"/></svg>
+                  <span id="micButtonText">Start listening</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section class="panel recognizer-panel" aria-labelledby="recognizerTitle">
+          <div class="recognizer-heading">
+            <div>
+              <p class="eyebrow">EXPERIMENTAL GEMINI READER</p>
+              <h2 id="recognizerTitle">Read fingerspelling</h2>
+            </div>
+            <button class="primary-button manual-open-button" id="manualButton" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16M8 7h8m-8 4h8"/></svg>
+              Sign manual
+            </button>
+          </div>
+          <p class="recognizer-description">Gemini Vision is asked to identify one still ISL fingerspelling letter at a time. This is experimental and may misread signs; it is not a trained ISL interpreter.</p>
+          <label class="ai-consent" for="aiConsent">
+            <input id="aiConsent" type="checkbox" />
+            <span>I agree to send cropped hand images to Google Gemini for analysis. SignSync does not save these images; Google API terms, limits, and possible charges apply.</span>
+          </label>
+          <p class="recognizer-status" id="recognizerStatus" role="status" aria-live="polite">Agree to image processing, then start the camera to scan.</p>
+          <p class="recognizer-note">Only a cropped hand snapshot is sent about every 3 seconds while a hand is visible. This does not read moving signs, facial grammar, words, sentences, or continuous ISL conversation. Use the Sign Manual as a reference.</p>
+        </section>
+
+        <dialog class="manual-dialog" id="manualDialog" aria-labelledby="manualTitle">
+          <div class="manual-header">
+            <div>
+              <p class="eyebrow">ISL REFERENCE</p>
+              <h2 id="manualTitle">Indian Sign Language manual</h2>
+            </div>
+            <button class="more-button" id="closeManualButton" type="button" aria-label="Close sign manual">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+          <p class="manual-intro">Study actual Indian Sign Language (ISL) hand forms and when to use them. The alphabet and number charts below are official ISLRTC references; everyday-word links open ISLRTC sign-video results. ISL signs can vary by context and region.</p>
+          <section class="manual-reference" aria-labelledby="manualChartsTitle">
+            <h3 id="manualChartsTitle">Alphabet and numbers</h3>
+            <p>Use fingerspelling for names, unfamiliar words, or when you do not know a word sign. Use number signs for quantities, ages, dates, and other numbers.</p>
+            <details class="manual-chart">
+              <summary>View ISL alphabet hand signs (A–Z)</summary>
+              <iframe
+                title="Official ISLRTC alphabet-in-ISL chart"
+                src="https://cdnbbsr.s3waas.gov.in/s3f7e2b2b75b04175610e5a00c1e221ebb/uploads/2025/06/202506021220778202.pdf#toolbar=0&amp;navpanes=0&amp;view=FitH"
+                loading="lazy"
+              ></iframe>
+              <a href="https://cdnbbsr.s3waas.gov.in/s3f7e2b2b75b04175610e5a00c1e221ebb/uploads/2025/06/202506021220778202.pdf" target="_blank" rel="noopener noreferrer">Open the original alphabet chart</a>
+            </details>
+            <details class="manual-chart">
+              <summary>View ISL number hand signs</summary>
+              <iframe
+                title="Official ISLRTC numbers-in-ISL chart"
+                src="https://cdnbbsr.s3waas.gov.in/s3f7e2b2b75b04175610e5a00c1e221ebb/uploads/2025/06/20250602595994688.pdf#toolbar=0&amp;navpanes=0&amp;view=FitH"
+                loading="lazy"
+              ></iframe>
+              <a href="https://cdnbbsr.s3waas.gov.in/s3f7e2b2b75b04175610e5a00c1e221ebb/uploads/2025/06/20250602595994688.pdf" target="_blank" rel="noopener noreferrer">Open the original number chart</a>
+            </details>
+            <p class="manual-source">Charts: <a href="https://islrtc.nic.in/" target="_blank" rel="noopener noreferrer">Indian Sign Language Research and Training Centre (ISLRTC), Government of India</a>.</p>
+          </section>
+          <section class="manual-reference" aria-labelledby="manualCommonTitle">
+            <h3 id="manualCommonTitle">Everyday signs and when to use them</h3>
+            <p>Select “See ISL sign video” to find the hand form in the ISLRTC dictionary video channel.</p>
+            <ul class="manual-common-list">
+              <li class="manual-common-item"><strong>Hello</strong><span>Greet someone or open a conversation.</span><a href="https://www.youtube.com/channel/UC3AcGIlqVI4nJWCwHgHFXtg/search?query=hello" target="_blank" rel="noopener noreferrer">See ISL sign video</a></li>
+              <li class="manual-common-item"><strong>Thank you</strong><span>Show gratitude after someone helps you or gives you something.</span><a href="https://www.youtube.com/channel/UC3AcGIlqVI4nJWCwHgHFXtg/search?query=thank%20you" target="_blank" rel="noopener noreferrer">See ISL sign video</a></li>
+              <li class="manual-common-item"><strong>Please</strong><span>Make a request politely; facial expression and context also matter.</span><a href="https://www.youtube.com/channel/UC3AcGIlqVI4nJWCwHgHFXtg/search?query=please" target="_blank" rel="noopener noreferrer">See ISL sign video</a></li>
+              <li class="manual-common-item"><strong>Sorry</strong><span>Apologize for a mistake or acknowledge that you caused inconvenience.</span><a href="https://www.youtube.com/channel/UC3AcGIlqVI4nJWCwHgHFXtg/search?query=sorry" target="_blank" rel="noopener noreferrer">See ISL sign video</a></li>
+              <li class="manual-common-item"><strong>Yes</strong><span>Answer a question affirmatively or agree with a suggestion.</span><a href="https://www.youtube.com/channel/UC3AcGIlqVI4nJWCwHgHFXtg/search?query=yes" target="_blank" rel="noopener noreferrer">See ISL sign video</a></li>
+              <li class="manual-common-item"><strong>No</strong><span>Answer a question negatively or politely decline.</span><a href="https://www.youtube.com/channel/UC3AcGIlqVI4nJWCwHgHFXtg/search?query=no" target="_blank" rel="noopener noreferrer">See ISL sign video</a></li>
+              <li class="manual-common-item"><strong>Help</strong><span>Ask for assistance or offer help to another person.</span><a href="https://www.youtube.com/channel/UC3AcGIlqVI4nJWCwHgHFXtg/search?query=help" target="_blank" rel="noopener noreferrer">See ISL sign video</a></li>
+              <li class="manual-common-item"><strong>Water</strong><span>Ask for water or tell someone what you would like to drink.</span><a href="https://www.youtube.com/channel/UC3AcGIlqVI4nJWCwHgHFXtg/search?query=water" target="_blank" rel="noopener noreferrer">See ISL sign video</a></li>
+              <li class="manual-common-item"><strong>Food</strong><span>Talk about food, a meal, or being hungry.</span><a href="https://www.youtube.com/channel/UC3AcGIlqVI4nJWCwHgHFXtg/search?query=food" target="_blank" rel="noopener noreferrer">See ISL sign video</a></li>
+              <li class="manual-common-item"><strong>More</strong><span>Ask for an additional amount or request that an action continue.</span><a href="https://www.youtube.com/channel/UC3AcGIlqVI4nJWCwHgHFXtg/search?query=more" target="_blank" rel="noopener noreferrer">See ISL sign video</a></li>
+              <li class="manual-common-item"><strong>Finished</strong><span>Tell someone that a task or activity is complete.</span><a href="https://www.youtube.com/channel/UC3AcGIlqVI4nJWCwHgHFXtg/search?query=finished" target="_blank" rel="noopener noreferrer">See ISL sign video</a></li>
+              <li class="manual-common-item"><strong>Understand</strong><span>Say that you understand, or use it when checking comprehension.</span><a href="https://www.youtube.com/channel/UC3AcGIlqVI4nJWCwHgHFXtg/search?query=understand" target="_blank" rel="noopener noreferrer">See ISL sign video</a></li>
+              <li class="manual-common-item"><strong>Name</strong><span>Ask for or introduce a name; fingerspell the name if needed.</span><a href="https://www.youtube.com/channel/UC3AcGIlqVI4nJWCwHgHFXtg/search?query=name" target="_blank" rel="noopener noreferrer">See ISL sign video</a></li>
+              <li class="manual-common-item"><strong>Family</strong><span>Refer to relatives or ask about someone's family.</span><a href="https://www.youtube.com/channel/UC3AcGIlqVI4nJWCwHgHFXtg/search?query=family" target="_blank" rel="noopener noreferrer">See ISL sign video</a></li>
+              <li class="manual-common-item"><strong>Friend</strong><span>Talk about a friend or introduce someone you know.</span><a href="https://www.youtube.com/channel/UC3AcGIlqVI4nJWCwHgHFXtg/search?query=friend" target="_blank" rel="noopener noreferrer">See ISL sign video</a></li>
+              <li class="manual-common-item"><strong>Home</strong><span>Talk about home or say where you are going.</span><a href="https://www.youtube.com/channel/UC3AcGIlqVI4nJWCwHgHFXtg/search?query=home" target="_blank" rel="noopener noreferrer">See ISL sign video</a></li>
+              <li class="manual-common-item"><strong>Where</strong><span>Ask about a place or the location of something.</span><a href="https://www.youtube.com/channel/UC3AcGIlqVI4nJWCwHgHFXtg/search?query=where" target="_blank" rel="noopener noreferrer">See ISL sign video</a></li>
+              <li class="manual-common-item"><strong>Toilet</strong><span>Ask where the restroom is or communicate an urgent need.</span><a href="https://www.youtube.com/channel/UC3AcGIlqVI4nJWCwHgHFXtg/search?query=toilet" target="_blank" rel="noopener noreferrer">See ISL sign video</a></li>
+            </ul>
+            <p class="manual-source">Video dictionary: <a href="https://www.youtube.com/channel/UC3AcGIlqVI4nJWCwHgHFXtg" target="_blank" rel="noopener noreferrer">official ISLRTC YouTube channel</a>.</p>
+          </section>
+          <p class="manual-disclaimer">The camera reader recognizes only still alphabet handshapes. The charts and video links are references; they are not a complete sign-language translation model. ISL signs and usage can vary by context and region.</p>
+        </dialog>
+
+        <section class="panel contact-prompt" aria-label="Contact SignSync">
+          <div>
+            <p class="eyebrow">WE’RE HERE TO HELP</p>
+            <h2>Questions or feedback?</h2>
+            <p>Send the SignSync team a message and we’ll get back to you.</p>
+          </div>
+          <a class="primary-button" href="contact.html">Contact us</a>
+        </section>
+
+        <footer class="privacy-footer">
+          <div class="privacy-note">
+            <span class="privacy-lock" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>
+            </span>
+            <span><strong>Your choice and privacy matter.</strong><small>Scanning sends cropped hand images to Gemini through the backend. Account, reviews and support messages use Supabase.</small></span>
+          </div>
+          <div class="footer-end">
+            <a class="contact-link" href="contact.html">
+              <span>Contact us</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+            </a>
+            <span class="prototype-disclaimer">Experimental AI letter reader · not full ISL translation</span>
+          </div>
+        </footer>
+      </main>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+    <script>
+      const signManualDialog = document.querySelector("#manualDialog");
+      const openSignManual = () => signManualDialog.showModal();
+      document.querySelectorAll("#manualButton, .help-button").forEach((button) => {
+        button.addEventListener("click", openSignManual);
+      });
+      document.querySelector("#closeManualButton").addEventListener("click", () => signManualDialog.close());
+      signManualDialog.addEventListener("click", (event) => {
+        if (event.target === signManualDialog) signManualDialog.close();
+      });
+    </script>
+  </body>
+</html>
