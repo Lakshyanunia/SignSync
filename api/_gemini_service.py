@@ -9,7 +9,9 @@ import urllib.error
 import urllib.request
 
 
-MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
+FALLBACK_MODELS = ("gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-flash-latest")
+MODEL = os.environ.get("GEMINI_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL
 MAX_REQUEST_BYTES = 700_000
 MAX_IMAGE_BYTES = 512_000
 MIN_REQUEST_INTERVAL_SECONDS = 1.8
@@ -98,17 +100,8 @@ def _extract_response_text(result):
     return combined
 
 
-def request_gemini(image_bytes, api_key):
-    prompt = (
-        "Identify the sign language fingerspelling alphabet letter (A through Z) "
-        "shown by the hand(s) in this cropped image. Focus on Indian Sign Language (ISL) "
-        "alphabet shapes (which may use two hands or one hand), and also recognize clear "
-        "single-handed A-Z fingerspelling handshapes. Return NONE only if no hand is clearly "
-        "forming a letter, the hand is too blurry/cut off, or the pose is neutral/relaxed. "
-        "Provide a short visual reason describing the finger positions."
-    )
+def _build_generation_config(model_name):
     generation_config = {
-        "temperature": 0,
         "maxOutputTokens": 256,
         "responseMimeType": "application/json",
         "responseSchema": {
@@ -123,9 +116,24 @@ def request_gemini(image_bytes, api_key):
             "required": ["letter", "reason"],
         },
     }
-    if "gemini-2.5" in MODEL:
-        generation_config["thinkingConfig"] = {"thinkingBudget": 0}
+    if "gemini-2." in model_name:
+        generation_config["temperature"] = 0
+        if "gemini-2.5" in model_name:
+            generation_config["thinkingConfig"] = {"thinkingBudget": 0}
+    else:
+        generation_config["thinkingConfig"] = {"thinkingLevel": "minimal"}
+    return generation_config
 
+
+def _call_gemini_model(image_bytes, api_key, model_name):
+    prompt = (
+        "Identify the sign language fingerspelling alphabet letter (A through Z) "
+        "shown by the hand(s) in this cropped image. Focus on Indian Sign Language (ISL) "
+        "alphabet shapes (which may use two hands or one hand), and also recognize clear "
+        "single-handed A-Z fingerspelling handshapes. Return NONE only if no hand is clearly "
+        "forming a letter, the hand is too blurry/cut off, or the pose is neutral/relaxed. "
+        "Provide a short visual reason describing the finger positions."
+    )
     request_body = {
         "systemInstruction": {
             "parts": [{
@@ -144,9 +152,9 @@ def request_gemini(image_bytes, api_key):
                 }
             },
         ]}],
-        "generationConfig": generation_config,
+        "generationConfig": _build_generation_config(model_name),
     }
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
     request = urllib.request.Request(
         url,
         data=json.dumps(request_body).encode("utf-8"),
@@ -156,23 +164,39 @@ def request_gemini(image_bytes, api_key):
         },
         method="POST",
     )
+    with urllib.request.urlopen(request, timeout=25) as response:
+        return json.loads(response.read().decode("utf-8"))
 
-    try:
-        with urllib.request.urlopen(request, timeout=25) as response:
-            result = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as error:
-        detail = _extract_gemini_error_message(error)
-        if error.code in (400, 401, 403):
-            raise ApiError(502, f"Gemini rejected the request. Check GEMINI_API_KEY and API access. {detail}".strip()) from None
-        if error.code == 404:
-            raise ApiError(502, f"Configured Gemini model '{MODEL}' was not found.") from None
-        if error.code == 429:
-            raise ApiError(503, "Gemini rate limit or quota reached. Wait before scanning again.") from None
-        raise ApiError(502, f"Gemini request failed with HTTP {error.code}.") from None
-    except (urllib.error.URLError, TimeoutError):
-        raise ApiError(502, "Could not reach Gemini. Check the backend's internet connection.") from None
-    except (UnicodeDecodeError, json.JSONDecodeError):
-        raise ApiError(502, "Gemini returned an invalid response.") from None
+
+def request_gemini(image_bytes, api_key):
+    if os.environ.get("GEMINI_MODEL"):
+        candidate_models = (MODEL,)
+    else:
+        candidate_models = FALLBACK_MODELS
+
+    result = None
+    last_not_found = ""
+    for model_name in candidate_models:
+        try:
+            result = _call_gemini_model(image_bytes, api_key, model_name)
+            break
+        except urllib.error.HTTPError as error:
+            detail = _extract_gemini_error_message(error)
+            if error.code == 404:
+                last_not_found = model_name
+                continue
+            if error.code in (400, 401, 403):
+                raise ApiError(502, f"Gemini rejected the request. Check GEMINI_API_KEY and API access. {detail}".strip()) from None
+            if error.code == 429:
+                raise ApiError(503, "Gemini rate limit or quota reached. Wait before scanning again.") from None
+            raise ApiError(502, f"Gemini request failed with HTTP {error.code}. {detail}".strip()) from None
+        except (urllib.error.URLError, TimeoutError):
+            raise ApiError(502, "Could not reach Gemini. Check the backend's internet connection.") from None
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            raise ApiError(502, "Gemini returned an invalid response.") from None
+
+    if result is None:
+        raise ApiError(502, f"Configured Gemini model '{last_not_found or MODEL}' was not found.")
 
     text = _extract_response_text(result)
     try:
