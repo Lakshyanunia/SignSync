@@ -10,9 +10,10 @@ if API_DIR not in sys.path:
 from _gemini_service import (
     MAX_REQUEST_BYTES,
     ApiError,
-    decode_hand_image,
+    decode_hand_images,
     enforce_request_interval,
     get_gemini_api_key,
+    parse_recognition_mode,
     request_gemini,
 )
 
@@ -45,14 +46,15 @@ class handler(BaseHTTPRequestHandler):
                 raise ApiError(413, "The recognition request is empty or too large.")
 
             payload = json.loads(self.rfile.read(content_length).decode("utf-8"))
-            image_bytes = decode_hand_image(payload)
+            images = decode_hand_images(payload)
+            mode = parse_recognition_mode(payload)
             api_key = get_gemini_api_key()
             if not api_key:
                 raise ApiError(503, "Gemini is not configured. Add GEMINI_API_KEY to the Vercel project environment.")
 
             client = self.headers.get("x-forwarded-for", "unknown").split(",", 1)[0].strip()
             enforce_request_interval(client)
-            self._send_json(200, request_gemini(image_bytes, api_key))
+            self._send_json(200, request_gemini(images, api_key, mode=mode))
         except ApiError as error:
             self._send_json(error.status, {"error": str(error)})
         except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
