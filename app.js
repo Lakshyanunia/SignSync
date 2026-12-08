@@ -12,6 +12,8 @@ const micHint = document.querySelector("#micHint");
 const listeningIndicator = document.querySelector("#listeningIndicator");
 const translationText = document.querySelector("#translationText");
 const replyText = document.querySelector("#replyText");
+const spaceButton = document.querySelector("#spaceButton");
+const backspaceButton = document.querySelector("#backspaceButton");
 const copyButton = document.querySelector("#copyButton");
 const speakButton = document.querySelector("#speakButton");
 const toast = document.querySelector("#toast");
@@ -19,6 +21,7 @@ const modelBadge = document.querySelector("#modelBadge");
 const modelBadgeText = document.querySelector("#modelBadgeText");
 const recognizerStatus = document.querySelector("#recognizerStatus");
 const aiConsent = document.querySelector("#aiConsent");
+const signManualDialog = document.querySelector("#manualDialog");
 
 let cameraStream;
 let speechRecognition;
@@ -28,10 +31,11 @@ let recognitionTimer;
 let scanAbortController;
 let recognitionInFlight = false;
 let lastScanAt = 0;
-let recognitionCandidate = "";
-let candidateFrames = 0;
+let lastDetectTimestamp = 0;
 let lastAcceptedLetter = "";
-const scanIntervalMs = 3000;
+let noneStreak = 0;
+let hadHandsInFrame = false;
+const scanIntervalMs = 2500;
 
 const handModelVersion = "0.10.14";
 const handLandmarksUrl = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${handModelVersion}`;
@@ -51,7 +55,9 @@ function showToast(message) {
 }
 
 function updateTranslationActions() {
+  const hasAnyText = translationText.value.length > 0;
   const hasTranslation = translationText.value.trim().length > 0;
+  backspaceButton.disabled = !hasAnyText;
   copyButton.disabled = !hasTranslation;
   speakButton.disabled = !hasTranslation || !("speechSynthesis" in window);
 }
@@ -66,11 +72,6 @@ function setRecognizerStatus(message, isError = false) {
   recognizerStatus.classList.toggle("is-error", isError);
 }
 
-function resetLetterCandidate() {
-  recognitionCandidate = "";
-  candidateFrames = 0;
-}
-
 function stopCamera() {
   window.clearTimeout(recognitionTimer);
   recognitionTimer = undefined;
@@ -78,8 +79,9 @@ function stopCamera() {
   scanAbortController = undefined;
   recognitionInFlight = false;
   lastScanAt = 0;
-  resetLetterCandidate();
   lastAcceptedLetter = "";
+  noneStreak = 0;
+  hadHandsInFrame = false;
   if (cameraStream) {
     cameraStream.getTracks().forEach((track) => track.stop());
     cameraStream = undefined;
@@ -166,10 +168,11 @@ function drawLandmarks(hands) {
   }
 }
 
-function appendRecognizedLetter(letter) {
+function appendRecognizedLetter(letter, reason) {
   translationText.value += letter;
   translationText.dispatchEvent(new Event("input", { bubbles: true }));
-  setRecognizerStatus(`Added ${letter}. Sign the next letter, or lower your hands before repeating it.`);
+  const detail = reason ? ` (${reason})` : "";
+  setRecognizerStatus(`Recognized "${letter}"${detail}. Sign the next letter, or lower your hands to repeat.`);
 }
 
 function createHandSnapshot(hands) {
@@ -184,13 +187,14 @@ function createHandSnapshot(hands) {
   const maxY = Math.max(...points.map((point) => point.y)) * sourceHeight;
   const handWidth = maxX - minX;
   const handHeight = maxY - minY;
+  const rawSpan = Math.max(handWidth, handHeight);
+  if (!Number.isFinite(rawSpan) || rawSpan < 20) return undefined;
+
   const size = Math.min(
     sourceWidth,
     sourceHeight,
-    Math.max(handWidth, handHeight) * 1.5
+    Math.max(160, rawSpan * 1.6)
   );
-  if (!Number.isFinite(size) || size < 24) return undefined;
-
   const centerX = (minX + maxX) / 2;
   const centerY = (minY + maxY) / 2;
   const sourceX = Math.max(0, Math.min(sourceWidth - size, centerX - size / 2));
@@ -202,7 +206,7 @@ function createHandSnapshot(hands) {
   context.fillStyle = "#fff";
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(cameraVideo, sourceX, sourceY, size, size, 0, 0, 512, 512);
-  return canvas.toDataURL("image/jpeg", 0.72);
+  return canvas.toDataURL("image/jpeg", 0.78);
 }
 
 async function recognizeHandSnapshot(image) {
@@ -211,7 +215,7 @@ async function recognizeHandSnapshot(image) {
   const controller = new AbortController();
   scanAbortController = controller;
   const timeout = window.setTimeout(() => controller.abort(), 30000);
-  setRecognizerStatus("Sending a cropped hand image to Gemini for experimental ISL letter reading…");
+  setRecognizerStatus("Reading hand sign with Gemini…");
 
   try {
     const response = await fetch("./api/recognize", {
@@ -223,27 +227,27 @@ async function recognizeHandSnapshot(image) {
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || `Recognition failed (HTTP ${response.status}).`);
     if (!cameraStream) return;
+
     if (result.letter === "NONE") {
-      resetLetterCandidate();
-      setRecognizerStatus("Gemini could not identify a clear alphabet letter. Hold one hand steady and try again.");
+      noneStreak += 1;
+      if (noneStreak >= 2) {
+        lastAcceptedLetter = "";
+      }
+      const hint = result.reason ? ` (${result.reason})` : "";
+      setRecognizerStatus(`No clear letter detected${hint}. Hold your hand steady in good lighting.`);
       return;
     }
+
     if (typeof result.letter !== "string" || !/^[A-Z]$/.test(result.letter)) {
       throw new Error("The backend returned an invalid letter prediction.");
     }
 
-    if (result.letter === recognitionCandidate) {
-      candidateFrames += 1;
-    } else {
-      recognitionCandidate = result.letter;
-      candidateFrames = 1;
-    }
-
-    if (candidateFrames >= 2 && result.letter !== lastAcceptedLetter) {
-      appendRecognizedLetter(result.letter);
+    noneStreak = 0;
+    if (result.letter !== lastAcceptedLetter) {
       lastAcceptedLetter = result.letter;
-    } else if (result.letter !== lastAcceptedLetter) {
-      setRecognizerStatus(`Gemini suggests ${result.letter}. Checking one more scan before adding it.`);
+      appendRecognizedLetter(result.letter, result.reason);
+    } else {
+      setRecognizerStatus(`Holding "${result.letter}". Change handshape or lower your hands to repeat it.`);
     }
   } catch (error) {
     if (error.name === "AbortError" && scanAbortController !== controller) return;
@@ -260,19 +264,33 @@ async function recognizeHandSnapshot(image) {
 function recognizeFrame() {
   if (!cameraStream || !handLandmarker) return;
 
+  if (cameraVideo.readyState < 2 || !cameraVideo.videoWidth || !cameraVideo.videoHeight) {
+    recognitionTimer = window.setTimeout(recognizeFrame, 120);
+    return;
+  }
+
   try {
-    const result = handLandmarker.detectForVideo(cameraVideo, performance.now());
+    const nowMs = Math.max(performance.now(), lastDetectTimestamp + 1);
+    lastDetectTimestamp = nowMs;
+    const result = handLandmarker.detectForVideo(cameraVideo, nowMs);
     const hands = (result.landmarks || [])
       .slice(0, 2)
       .sort((first, second) => first[0].x - second[0].x);
     drawLandmarks(hands);
 
     if (!hands.length) {
-      resetLetterCandidate();
+      hadHandsInFrame = false;
       lastAcceptedLetter = "";
-      setRecognizerStatus("Show a clear ISL alphabet handshape to scan.");
+      noneStreak = 0;
+      if (!recognitionInFlight) {
+        setRecognizerStatus("Show a clear ISL alphabet handshape to scan.");
+      }
     } else {
       const now = Date.now();
+      if (!hadHandsInFrame) {
+        hadHandsInFrame = true;
+        lastScanAt = Math.max(lastScanAt, now - scanIntervalMs + 600);
+      }
       if (!recognitionInFlight && now - lastScanAt >= scanIntervalMs) {
         const image = createHandSnapshot(hands);
         if (image) {
@@ -346,7 +364,7 @@ cameraButton.addEventListener("click", async () => {
       if (!cameraStream) return;
       handLandmarker = loadedHandLandmarker;
       setModelState("Gemini API ready", true);
-      setRecognizerStatus("Ready. Hold a still ISL alphabet handshape to scan.");
+      setRecognizerStatus("Ready. Show an ISL alphabet handshape to scan.");
       cameraButtonText.textContent = "Stop camera";
       recognizeFrame();
     } catch (error) {
@@ -438,6 +456,18 @@ micButton.addEventListener("click", () => {
 
 translationText.addEventListener("input", updateTranslationActions);
 
+spaceButton.addEventListener("click", () => {
+  translationText.value += " ";
+  translationText.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
+backspaceButton.addEventListener("click", () => {
+  if (!translationText.value.length) return;
+  translationText.value = translationText.value.slice(0, -1);
+  lastAcceptedLetter = "";
+  translationText.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
 copyButton.addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(translationText.value.trim());
@@ -458,8 +488,18 @@ speakButton.addEventListener("click", () => {
 document.querySelector("#clearButton").addEventListener("click", () => {
   translationText.value = "";
   replyText.value = "";
+  lastAcceptedLetter = "";
+  noneStreak = 0;
   updateTranslationActions();
   showToast("Conversation cleared.");
+});
+
+document.querySelectorAll("#manualButton, .help-button").forEach((button) => {
+  button.addEventListener("click", () => signManualDialog.showModal());
+});
+document.querySelector("#closeManualButton").addEventListener("click", () => signManualDialog.close());
+signManualDialog.addEventListener("click", (event) => {
+  if (event.target === signManualDialog) signManualDialog.close();
 });
 
 window.addEventListener("pagehide", () => {

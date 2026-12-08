@@ -130,13 +130,15 @@
                   <svg viewBox="0 0 24 24"><path d="M7 12V6.5a1.5 1.5 0 0 1 3 0v4-6a1.5 1.5 0 0 1 3 0v6-4a1.5 1.5 0 0 1 3 0v4-2a1.5 1.5 0 0 1 3 0v6c0 4-2.2 6.5-6 6.5h-.5c-2.8 0-4.4-1.4-5.8-3.6L4.5 14a1.6 1.6 0 0 1 2.6-1.8L9 14"/></svg>
                 </span>
                 <span><strong>Sign to text</strong><small>ISL fingerspelling <span>→</span> letters</small></span>
-                <span class="model-badge" id="modelBadge"><span></span><span id="modelBadgeText">AI model loads with camera</span></span>
+                <span class="model-badge" id="modelBadge"><span></span><span id="modelBadgeText">Gemini loads with camera</span></span>
               </div>
               <label class="sr-only" for="translationText">Sign-to-text translation</label>
               <textarea id="translationText" class="message-input translation-input" placeholder="Fingerspelled letters will appear here…" spellcheck="false"></textarea>
               <div class="message-actions">
                 <span class="input-note"><span class="note-icon">✳</span> Detected letters appear here</span>
                 <div class="action-buttons">
+                  <button class="text-button" id="spaceButton" type="button" title="Insert space">Space</button>
+                  <button class="text-button" id="backspaceButton" type="button" title="Delete last character" disabled>Backspace</button>
                   <button class="text-button" id="copyButton" type="button" disabled>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
                     Copy
@@ -188,7 +190,7 @@
             <span>I agree to send cropped hand images to Google Gemini for analysis. SignSync does not save these images; Google API terms, limits, and possible charges apply.</span>
           </label>
           <p class="recognizer-status" id="recognizerStatus" role="status" aria-live="polite">Agree to image processing, then start the camera to scan.</p>
-          <p class="recognizer-note">Only a cropped hand snapshot is sent about every 3 seconds while a hand is visible. This does not read moving signs, facial grammar, words, sentences, or continuous ISL conversation. Use the Sign Manual as a reference.</p>
+          <p class="recognizer-note">Only a cropped hand snapshot is sent about every 2.5 seconds while a hand is visible. This does not read moving signs, facial grammar, words, sentences, or continuous ISL conversation. Use the Sign Manual as a reference.</p>
         </section>
 
         <dialog class="manual-dialog" id="manualDialog" aria-labelledby="manualTitle">
@@ -280,16 +282,5 @@
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
     </div>
-    <script>
-      const signManualDialog = document.querySelector("#manualDialog");
-      const openSignManual = () => signManualDialog.showModal();
-      document.querySelectorAll("#manualButton, .help-button").forEach((button) => {
-        button.addEventListener("click", openSignManual);
-      });
-      document.querySelector("#closeManualButton").addEventListener("click", () => signManualDialog.close());
-      signManualDialog.addEventListener("click", (event) => {
-        if (event.target === signManualDialog) signManualDialog.close();
-      });
-    </script>
   </body>
 </html>
